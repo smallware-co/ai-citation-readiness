@@ -1,0 +1,458 @@
+<!--
+  AI Citation Readiness Checker
+  Built by Jaren Cudilla — https://engineeredai.net
+  Free to use with attribution. Link back to https://engineeredai.net if you share or fork this.
+  Source: https://github.com/smallware-co/ai-citation-readiness
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Citation Readiness Checker — EngineeredAI Tools</title>
+<meta name="description" content="Check if your content is structured to get cited by Perplexity, ChatGPT, Gemini, and other AI systems. Free audit with actionable fixes. Bring your own key.">
+<link rel="icon" type="image/png" href="https://engineeredai.net/sw-amber-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --amber: #F5A623; --bg: #080808; --bg-card: #0e0e0e; --bg-card-hover: #131313;
+    --bg-input: #0c0c0c; --border: #1c1c1c; --border-mid: #262626;
+    --text: #e2e2e2; --text-mid: #888; --text-dim: #444;
+    --green: #4ade80; --red: #f87171; --yellow: #fbbf24; --blue: #60a5fa; --purple: #c084fc;
+    --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+  .nav { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; padding: 0 24px; height: 48px; background: rgba(8,8,8,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-brand { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--text); text-decoration: none; }
+  .nav-brand span { color: var(--amber); }
+  .nav-sep { font-family: var(--mono); color: var(--text-dim); margin: 0 10px; font-size: 12px; }
+  .nav-path { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+  .nav-path span { color: var(--amber); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .nav-link { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-decoration: none; transition: color 0.15s; }
+  .nav-link:hover { color: var(--amber); }
+  .layout { display: grid; grid-template-columns: 320px 1fr; min-height: calc(100vh - 48px); }
+  .panel-left { border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 28px 20px; gap: 20px; overflow-y: auto; }
+  .panel-title { font-family: var(--mono); font-size: 11px; color: var(--amber); letter-spacing: 0.12em; margin-bottom: 4px; }
+  .panel-heading { font-family: var(--mono); font-size: 18px; font-weight: 500; color: var(--text); line-height: 1.3; margin-bottom: 6px; }
+  .panel-heading em { color: var(--amber); font-style: normal; }
+  .panel-sub { font-size: 12px; color: var(--text-mid); line-height: 1.65; }
+  .divider { height: 1px; background: var(--border); flex-shrink: 0; }
+  .field-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--text-dim); margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; }
+  .field-label a { color: var(--amber); text-decoration: none; font-size: 10px; }
+  input[type="url"], input[type="password"], input[type="text"], select, textarea {
+    width: 100%; background: var(--bg-input); border: 1px solid var(--border-mid); border-radius: 3px;
+    color: var(--text); font-family: var(--mono); font-size: 12px; padding: 10px 12px;
+    outline: none; transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--amber); }
+  input::placeholder, textarea::placeholder { color: var(--text-dim); }
+  select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23444'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+  .key-note { font-family: var(--mono); font-size: 10px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
+  .key-note .ok { color: var(--green); }
+  .key-note a { color: var(--amber); text-decoration: none; }
+  .run-btn { width: 100%; background: var(--amber); color: #000; border: none; border-radius: 3px; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; padding: 12px; cursor: pointer; transition: background 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .run-btn:hover { background: #e8971f; }
+  .run-btn:disabled { background: #1e1e1e; color: var(--text-dim); cursor: not-allowed; }
+  .spinner { width: 13px; height: 13px; border: 2px solid rgba(0,0,0,0.3); border-top-color: #000; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+  .run-btn.loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-msg { font-family: var(--mono); font-size: 11px; color: var(--red); padding: 9px 12px; background: rgba(248,113,113,0.06); border: 1px solid rgba(248,113,113,0.2); border-radius: 3px; display: none; line-height: 1.5; }
+  .error-msg.visible { display: block; }
+  .panel-right { display: flex; flex-direction: column; overflow: hidden; }
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-family: var(--mono); font-size: 12px; color: var(--text-dim); padding: 40px; text-align: center; }
+  .empty-icon { font-size: 28px; opacity: 0.2; margin-bottom: 4px; }
+  .loading-state { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px; }
+  .loading-state.visible { display: flex; }
+  .loading-bar-wrap { width: 200px; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+  .loading-bar { height: 100%; background: var(--amber); animation: loadBar 1.8s ease-in-out infinite; }
+  @keyframes loadBar { 0%{width:0%;margin-left:0} 50%{width:60%;margin-left:20%} 100%{width:0%;margin-left:100%} }
+  .loading-steps { display: flex; flex-direction: column; gap: 5px; align-items: center; }
+  .loading-step { font-family: var(--mono); font-size: 10px; color: var(--text-dim); opacity: 0; transition: opacity 0.4s; }
+  .loading-step.active { opacity: 1; color: var(--amber); }
+  .loading-step.done { opacity: 0.4; color: var(--green); }
+  .output-wrap { display: none; flex-direction: column; height: 100%; }
+  .output-wrap.visible { display: flex; }
+  .output-toolbar { display: flex; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border); gap: 10px; }
+  .output-label { font-family: var(--mono); font-size: 11px; color: var(--amber); letter-spacing: 0.1em; }
+  .toolbar-actions { margin-left: auto; display: flex; gap: 6px; }
+  .toolbar-btn { font-family: var(--mono); font-size: 10px; padding: 5px 12px; background: transparent; border: 1px solid var(--border-mid); border-radius: 2px; color: var(--text-dim); cursor: pointer; transition: all 0.15s; }
+  .toolbar-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .toolbar-btn.copied { border-color: var(--green); color: var(--green); }
+  .output-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .output-body::-webkit-scrollbar { width: 4px; }
+  .output-body::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+  /* SCORE HERO */
+  .score-hero { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 24px; text-align: center; animation: fadeUp 0.3s ease both; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .score-label { font-family: var(--mono); font-size: 11px; color: var(--text-dim); letter-spacing: 0.1em; margin-bottom: 8px; }
+  .score-big { font-family: var(--mono); font-size: 36px; font-weight: 600; margin-bottom: 4px; }
+  .score-big.good { color: var(--green); }
+  .score-big.warn { color: var(--yellow); }
+  .score-big.bad { color: var(--red); }
+  .score-verdict { font-size: 13px; color: var(--text-mid); margin-bottom: 16px; }
+  .score-bar-wrap { display: flex; align-items: center; gap: 12px; }
+  .score-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .score-fill.good { background: var(--green); }
+  .score-fill.warn { background: var(--yellow); }
+  .score-fill.bad { background: var(--red); }
+  /* AI PLATFORMS */
+  .platforms-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; animation: fadeUp 0.3s ease both; animation-delay: 0.08s; }
+  .platform-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 3px; padding: 12px; text-align: center; }
+  .platform-name { font-family: var(--mono); font-size: 10px; color: var(--text-dim); margin-bottom: 6px; letter-spacing: 0.08em; }
+  .platform-score { font-family: var(--mono); font-size: 16px; font-weight: 600; }
+  .platform-score.good { color: var(--green); }
+  .platform-score.warn { color: var(--yellow); }
+  .platform-score.bad { color: var(--red); }
+  /* CHECKS */
+  .checks-section { animation: fadeUp 0.3s ease both; animation-delay: 0.12s; }
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .section-title { font-family: var(--mono); font-size: 11px; color: var(--amber); letter-spacing: 0.1em; }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+  .check-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .check-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; transition: background 0.12s; }
+  .check-header:hover { background: var(--bg-card-hover); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.pass { background: var(--green); }
+  .status-dot.warn { background: var(--yellow); }
+  .status-dot.fail { background: var(--red); }
+  .check-name { font-family: var(--mono); font-size: 11px; color: var(--text); font-weight: 500; flex: 1; }
+  .check-badge { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .badge-pass { background: rgba(74,222,128,0.08); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+  .badge-warn { background: rgba(251,191,36,0.08); color: var(--yellow); border: 1px solid rgba(251,191,36,0.2); }
+  .badge-fail { background: rgba(248,113,113,0.08); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+  .check-body { display: none; padding: 0 14px 14px; border-top: 1px solid var(--border); }
+  .check-body.open { display: block; }
+  .check-detail { font-size: 12px; color: var(--text-mid); margin-top: 10px; line-height: 1.6; }
+  .check-fix { font-size: 12px; color: var(--green); padding: 8px 10px; background: rgba(74,222,128,0.04); border: 1px solid rgba(74,222,128,0.12); border-radius: 2px; margin-top: 8px; line-height: 1.5; }
+  .check-fix .fix-label { font-family: var(--mono); font-size: 9px; color: var(--green); letter-spacing: 0.08em; display: block; margin-bottom: 4px; }
+  /* PRIORITY */
+  .priority-section { background: var(--bg-card); border: 1px solid var(--border); border-left: 2px solid var(--amber); border-radius: 4px; padding: 16px; animation: fadeUp 0.3s ease both; animation-delay: 0.16s; }
+  .priority-label { font-family: var(--mono); font-size: 10px; color: var(--amber); letter-spacing: 0.1em; margin-bottom: 12px; }
+  .priority-item { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--text-mid); margin-bottom: 8px; line-height: 1.5; }
+  .priority-num { font-family: var(--mono); font-size: 10px; color: var(--amber); flex-shrink: 0; min-width: 20px; margin-top: 2px; }
+  .disclaimer { font-family: var(--mono); font-size: 10px; color: var(--text-dim); padding: 10px 14px; background: #0a0a0a; border: 1px solid var(--border); border-radius: 3px; line-height: 1.6; animation: fadeUp 0.3s ease both; animation-delay: 0.2s; }
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel-left { border-right: none; border-bottom: 1px solid var(--border); }
+    .platforms-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a href="https://engineeredai.net" class="nav-brand">ENGINEERED<span>AI</span></a>
+  <span class="nav-sep">//</span>
+  <span class="nav-path">tools <span>/ ai-citation-readiness</span></span>
+  <div class="nav-right">
+    <a href="https://engineeredai.net/tools" class="nav-link">← all tools</a>
+    <a href="https://github.com/smallware-co/ai-citation-readiness" target="_blank" rel="noopener" class="nav-link">github ↗</a>
+  </div>
+</nav>
+
+<div class="layout">
+  <div class="panel-left">
+    <div>
+      <div class="panel-title">// ai-citation-readiness</div>
+      <div class="panel-heading">Will AI cite<br><em>your content?</em></div>
+      <p class="panel-sub">Check if your content is structured to get cited by Perplexity, ChatGPT, Gemini, and Claude. Full audit with a prioritized fix list — so AI systems find, trust, and reference your work.</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="field-label">
+        <span>🔒 API KEY</span>
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">get free key →</a>
+      </div>
+      <input type="password" id="apiKey" placeholder="Gemini / OpenAI / Anthropic key">
+      <div class="key-note" id="keyNote">Key stays in your browser only. Never stored or logged.</div>
+      <div class="field-label" style="margin-top:10px;">AI PROVIDER</div>
+      <select id="provider">
+        <option value="gemini">Gemini (Google)</option>
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic (Claude)</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="field-label">SITE OR PAGE URL</div>
+      <input type="url" id="siteUrl" placeholder="https://yoursite.com/your-post">
+    </div>
+
+    <div>
+      <div class="field-label">CONTENT TYPE</div>
+      <select id="contentType">
+        <option value="blog post">Blog Post</option>
+        <option value="how-to guide">How-To Guide</option>
+        <option value="comparison article">Comparison Article</option>
+        <option value="news article">News Article</option>
+        <option value="product page">Product Page</option>
+        <option value="documentation">Documentation</option>
+        <option value="landing page">Landing Page</option>
+      </select>
+    </div>
+
+    <div>
+      <div class="field-label">NICHE / TOPIC</div>
+      <input type="text" id="niche" placeholder="e.g. QA automation, personal finance...">
+    </div>
+
+    <div>
+      <div class="field-label">ADDITIONAL CONTEXT <span style="color:var(--text-dim);font-size:9px;">optional</span></div>
+      <textarea id="context" placeholder="e.g. Has structured data, uses WordPress, 2000-word posts, targets beginners..." rows="3" style="font-family:var(--sans);font-size:12px;resize:vertical;"></textarea>
+    </div>
+
+    <div style="padding:10px 12px; background:#0c0c0c; border:1px solid var(--border-mid); border-left:2px solid var(--text-dim); border-radius:3px;">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:0.08em;margin-bottom:5px;">// important note</div>
+      <div style="font-size:11px;color:var(--text-dim);line-height:1.6;">This tool cannot access your site directly. It generates an AI-based assessment from the information you provide. AI citation behavior varies by platform and changes frequently.</div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <button class="run-btn" id="runBtn" onclick="runChecker()">
+      <div class="spinner"></div>
+      <span id="runBtnText">Check Citation Readiness →</span>
+    </button>
+  </div>
+
+  <div class="panel-right">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">◧</div>
+      <p style="color:var(--text-mid);font-size:13px;">Your citation readiness report will appear here.</p>
+      <p>Enter your site details and hit <span style="color:var(--amber);">Check →</span></p>
+    </div>
+
+    <div class="loading-state" id="loadingState">
+      <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+      <div class="loading-steps">
+        <div class="loading-step" id="step1">// analyzing content structure</div>
+        <div class="loading-step" id="step2">// checking AI crawlability signals</div>
+        <div class="loading-step" id="step3">// evaluating citation triggers</div>
+        <div class="loading-step" id="step4">// building fix recommendations</div>
+      </div>
+    </div>
+
+    <div class="output-wrap" id="outputWrap">
+      <div class="output-toolbar">
+        <span class="output-label">// citation readiness report</span>
+        <div class="toolbar-actions">
+          <button class="toolbar-btn" onclick="copyReport()">copy report</button>
+          <button class="toolbar-btn" onclick="resetChecker()">new check</button>
+        </div>
+      </div>
+      <div class="output-body" id="outputBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const savedKey = localStorage.getItem('sw_api_key');
+  const savedProvider = localStorage.getItem('sw_provider');
+  if (savedKey) { document.getElementById('apiKey').value = savedKey; document.getElementById('keyNote').innerHTML = '<span class="ok">✓</span> Key loaded.'; }
+  if (savedProvider) document.getElementById('provider').value = savedProvider;
+  document.getElementById('apiKey').addEventListener('input', () => {
+    const v = document.getElementById('apiKey').value.trim();
+    if (v.length > 10) localStorage.setItem('sw_api_key', v);
+  });
+  document.getElementById('provider').addEventListener('change', () => localStorage.setItem('sw_provider', document.getElementById('provider').value));
+
+  let stepTimers = [];
+  function startSteps() {
+    const steps = ['step1','step2','step3','step4'];
+    steps.forEach(s => document.getElementById(s).className = 'loading-step');
+    steps.forEach((s,i) => { stepTimers.push(setTimeout(() => { if(i>0) document.getElementById(steps[i-1]).classList.add('done'); document.getElementById(s).classList.add('active'); }, i*1300)); });
+  }
+  function stopSteps() { stepTimers.forEach(clearTimeout); stepTimers = []; }
+  function showError(msg) { const e = document.getElementById('errorMsg'); e.textContent = msg; e.classList.add('visible'); }
+  function hideError() { document.getElementById('errorMsg').classList.remove('visible'); }
+  function setLoading(on) {
+    const btn = document.getElementById('runBtn');
+    btn.disabled = on; btn.classList.toggle('loading', on);
+    document.getElementById('runBtnText').textContent = on ? 'Checking...' : 'Check Citation Readiness →';
+    document.getElementById('emptyState').style.display = on ? 'none' : 'flex';
+    document.getElementById('loadingState').classList.toggle('visible', on);
+    if (on) startSteps(); else stopSteps();
+  }
+
+  async function callAI(key, provider, prompt) {
+    if (provider === 'gemini') {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({contents:[{parts:[{text:prompt}]}]}) });
+      if (!res.ok) { const e = await res.json(); throw new Error(e?.error?.message || `Gemini error ${res.status}`); }
+      const d = await res.json(); return d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else if (provider === 'openai') {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`}, body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:prompt}],max_tokens:2500}) });
+      if (!res.ok) { const e = await res.json(); throw new Error(e?.error?.message || `OpenAI error ${res.status}`); }
+      const d = await res.json(); return d.choices?.[0]?.message?.content || '';
+    } else {
+      const res = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:2500,messages:[{role:'user',content:prompt}]}) });
+      if (!res.ok) { const e = await res.json(); throw new Error(e?.error?.message || `Anthropic error ${res.status}`); }
+      const d = await res.json(); return d.content?.[0]?.text || '';
+    }
+  }
+
+  async function runChecker() {
+    hideError();
+    const key = document.getElementById('apiKey').value.trim();
+    const url = document.getElementById('siteUrl').value.trim();
+    const contentType = document.getElementById('contentType').value;
+    const niche = document.getElementById('niche').value.trim();
+    const context = document.getElementById('context').value.trim();
+    const provider = document.getElementById('provider').value;
+    if (!key) { showError('Paste your API key first.'); return; }
+    if (!url) { showError('Enter your site or page URL.'); return; }
+    setLoading(true);
+    document.getElementById('outputWrap').classList.remove('visible');
+
+    const prompt = `You are an AI search and citation expert who understands how LLMs like Perplexity, ChatGPT, Gemini, and Claude decide what content to cite. Evaluate this site's AI citation readiness.
+
+SITE/PAGE: ${url}
+CONTENT TYPE: ${contentType}
+NICHE: ${niche || 'not specified'}
+CONTEXT: ${context || 'none'}
+
+Note: You cannot access the site directly. Base your assessment on what you know about the URL/domain and the information provided. Use qualifiers where uncertain.
+
+Return ONLY a valid JSON object — no markdown, no backticks:
+
+{
+  "overall_score": 0-100,
+  "verdict": "one sentence overall assessment",
+  "platform_scores": {
+    "perplexity": 0-100,
+    "chatgpt": 0-100,
+    "gemini": 0-100,
+    "claude": 0-100
+  },
+  "checks": [
+    { "category": "Structured Data & Schema", "status": "pass|warn|fail", "detail": "assessment", "fix": "actionable fix if needed" },
+    { "category": "Content Clarity & Directness", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "Authorship & E-E-A-T Signals", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "Heading Structure & Scannability", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "Answer-First Formatting", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "Factual Density & Citations", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "llms.txt / AI Crawl Permissions", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "Content Freshness & Update Signals", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "Domain Authority & Link Profile", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." },
+    { "category": "Concise Answer Blocks", "status": "pass|warn|fail", "detail": "assessment", "fix": "..." }
+  ],
+  "priority_fixes": [
+    "Most impactful fix first",
+    "Second fix",
+    "Third fix",
+    "Fourth fix"
+  ]
+}`;
+
+    try {
+      let raw = await callAI(key, provider, prompt);
+      raw = raw.replace(/```json|```/g,'').trim();
+      const data = JSON.parse(raw);
+      setLoading(false);
+      renderReport(url, data);
+    } catch(err) {
+      setLoading(false);
+      document.getElementById('emptyState').style.display = 'flex';
+      showError(err.message.includes('JSON') ? 'Could not parse response. Try again.' : 'Error: ' + err.message);
+    }
+  }
+
+  function renderReport(url, data) {
+    const score = data.overall_score || 0;
+    const scoreClass = score >= 75 ? 'good' : score >= 50 ? 'warn' : 'bad';
+    const ps = data.platform_scores || {};
+
+    const platformBoxes = ['perplexity','chatgpt','gemini','claude'].map(p => {
+      const s = ps[p] || 0;
+      const cls = s >= 75 ? 'good' : s >= 50 ? 'warn' : 'bad';
+      return `<div class="platform-box"><div class="platform-name">${p.toUpperCase()}</div><div class="platform-score ${cls}">${s}</div></div>`;
+    }).join('');
+
+    const statusBadge = (s) => {
+      if (s==='pass') return '<span class="check-badge badge-pass">pass</span>';
+      if (s==='warn') return '<span class="check-badge badge-warn">warning</span>';
+      return '<span class="check-badge badge-fail">fail</span>';
+    };
+
+    const checks = (data.checks||[]).map((c,i) => {
+      const autoOpen = c.status !== 'pass' ? 'open' : '';
+      return `<div class="check-item" style="animation-delay:${0.05+i*0.03}s">
+        <div class="check-header" onclick="this.nextElementSibling.classList.toggle('open')">
+          <div class="status-dot ${c.status}"></div>
+          <span class="check-name">${c.category}</span>
+          ${statusBadge(c.status)}
+        </div>
+        <div class="check-body ${autoOpen}">
+          <div class="check-detail">${c.detail}</div>
+          ${c.fix && c.status !== 'pass' ? `<div class="check-fix"><span class="fix-label">// recommended fix</span>${c.fix}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    const priorities = (data.priority_fixes||[]).map((f,i) =>
+      `<div class="priority-item"><span class="priority-num">${i+1}.</span><span>${f}</span></div>`
+    ).join('');
+
+    document.getElementById('outputBody').innerHTML = `
+      <div class="score-hero">
+        <div class="score-label">// ai citation readiness score</div>
+        <div class="score-big ${scoreClass}" id="scoreBig">${score}/100</div>
+        <div class="score-verdict">${data.verdict || ''}</div>
+        <div class="score-bar-wrap">
+          <div class="score-track"><div class="score-fill ${scoreClass}" id="scoreFill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="platforms-row">${platformBoxes}</div>
+
+      <div class="checks-section">
+        <div class="section-header">
+          <span class="section-title">// detailed checks</span>
+          <div class="section-line"></div>
+        </div>
+        ${checks}
+      </div>
+
+      ${priorities ? `<div class="priority-section"><div class="priority-label">// priority fix list — do these first</div>${priorities}</div>` : ''}
+
+      <div class="disclaimer">// note — This is an AI-based estimate from the information provided. This tool cannot access your site directly. AI citation behavior varies by platform, changes frequently, and cannot be guaranteed by any tool.</div>
+    `;
+
+    setTimeout(() => { document.getElementById('scoreFill').style.width = score + '%'; }, 100);
+    window._lastReport = { url, data };
+    document.getElementById('outputWrap').classList.add('visible');
+    document.getElementById('emptyState').style.display = 'none';
+  }
+
+  function copyReport() {
+    if (!window._lastReport) return;
+    const { url, data } = window._lastReport;
+    let text = `AI CITATION READINESS REPORT\n${url}\nScore: ${data.overall_score}/100\n${data.verdict}\n${'='.repeat(50)}\n\n`;
+    (data.checks||[]).forEach(c => { text += `[${c.status.toUpperCase()}] ${c.category}\n${c.detail}\n${c.fix&&c.status!=='pass'?`Fix: ${c.fix}\n`:''}\n`; });
+    if (data.priority_fixes?.length) { text += `PRIORITY FIXES:\n`; data.priority_fixes.forEach((f,i) => text += `${i+1}. ${f}\n`); }
+    text += `\n---\nGenerated by ai-citation-readiness | engineeredai.net/tools`;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.toolbar-btn');
+      btn.textContent = 'copied ✓'; btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'copy report'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function resetChecker() {
+    document.getElementById('outputWrap').classList.remove('visible');
+    document.getElementById('emptyState').style.display = 'flex';
+    document.getElementById('siteUrl').value = '';
+    window._lastReport = null;
+  }
+
+  document.getElementById('siteUrl').addEventListener('keydown', e => { if (e.key==='Enter') runChecker(); });
+</script>
+</body>
+</html>
